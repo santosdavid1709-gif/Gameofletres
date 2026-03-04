@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Jogo da Letra - Desafio Verbal</title>
+    
+    <!-- Tailwind CSS para Design Responsivo e Mobile-First -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts (Poppins) -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome para Ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* CSS Personalizado para Animações e Efeitos */
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #0f172a; /* Slate 900 */
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        /* Animação da Roleta */
+        .roulette-container {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: conic-gradient(from 0deg, #6366f1, #ec4899, #8b5cf6, #6366f1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 30px rgba(99, 102, 241, 0.5);
+            transition: transform 0.1s linear;
+        }
+        
+        .roulette-inner {
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            background-color: #1e293b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 5rem;
+            font-weight: 800;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255,255,255,0.5);
+        }
+
+        .spin-anim {
+            animation: spin 0.5s linear infinite;
+        }
+
+        @keyframes spin {
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Transições de Tela */
+        .screen {
+            display: none;
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        .screen.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Pulse do Timer */
+        .timer-danger {
+            color: #ef4444 !important;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        /* Custom Scrollbar para a lista de temas */
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #1e293b; border-radius: 10px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #475569; border-radius: 10px; }
+    </style>
+</head>
+<body class="h-screen w-screen flex items-center justify-center p-4 selection:bg-indigo-500 selection:text-white">
+
+    <!-- Container Principal (Mobile First: max-w-md) -->
+    <div id="app" class="relative w-full max-w-md h-full max-h-[850px] bg-slate-800 rounded-3xl shadow-2xl overflow-hidden flex flex-col border border-slate-700">
+        
+        <!-- HEADER (Visível durante o jogo) -->
+        <header id="game-header" class="hidden justify-between items-center p-5 bg-slate-900/50 border-b border-slate-700">
+            <div class="flex flex-col">
+                <span class="text-xs text-slate-400 uppercase tracking-wider">Pontuação</span>
+                <span id="ui-score" class="text-2xl font-bold text-emerald-400">0</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <div class="flex flex-col items-end">
+                    <span class="text-xs text-slate-400 uppercase tracking-wider">Letra</span>
+                    <div id="ui-current-letter" class="w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center text-xl font-bold shadow-lg shadow-indigo-500/30">A</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN SCREENS -->
+        <main class="flex-1 relative flex flex-col w-full h-full overflow-hidden">
+            
+            <!-- TELA 1: INÍCIO -->
+            <section id="screen-start" class="screen active flex-col items-center justify-center h-full p-6 text-center">
+                <div class="mb-8 relative">
+                    <div class="absolute inset-0 bg-indigo-500 blur-[60px] opacity-30 rounded-full"></div>
+                    <i class="fa-solid fa-font text-6xl text-indigo-400 mb-4 relative z-10"></i>
+                    <h1 class="text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-pink-500 relative z-10">Jogo da Letra</h1>
+                </div>
+                <p class="text-slate-300 mb-10 text-lg">O desafio verbal definitivo. Role a roleta, escolha seu tema e teste seu vocabulário!</p>
+                <button onclick="GameLogic.goToRoulette()" class="w-full py-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 rounded-xl text-xl font-bold shadow-lg shadow-indigo-600/30 transform transition active:scale-95">
+                    JOGAR AGORA <i class="fa-solid fa-play ml-2"></i>
+                </button>
+                
+                <button onclick="UI.toggleIdeasModal()" class="mt-6 text-sm text-slate-400 hover:text-white transition flex items-center gap-2">
+                    <i class="fa-regular fa-lightbulb"></i> Enviar Ideias
+                </button>
+            </section>
+
+            <!-- TELA 2: ROLETA -->
+            <section id="screen-roulette" class="screen flex-col items-center justify-center h-full p-6 text-center">
+                <h2 class="text-2xl font-bold text-slate-200 mb-10">Sorteando a Letra...</h2>
+                <div class="relative mb-12">
+                    <div class="absolute top-0 left-1/2 -translate-x-1/2 -mt-4 text-pink-500 text-3xl z-20">
+                        <i class="fa-solid fa-caret-down"></i>
+                    </div>
+                    <div id="roulette-wheel" class="roulette-container">
+                        <div id="roulette-letter" class="roulette-inner">?</div>
+                    </div>
+                </div>
+                <button id="btn-spin" onclick="GameLogic.spinRoulette()" class="px-8 py-3 bg-indigo-600 hover:bg-indigo-500 rounded-full text-lg font-bold shadow-lg shadow-indigo-600/30 transform transition active:scale-95">
+                    GIRAR ROLETA
+                </button>
+            </section>
+
+            <!-- TELA 3: SETUP (Tema e Dificuldade) -->
+            <section id="screen-setup" class="screen flex-col h-full p-6 bg-slate-800">
+                <div class="text-center mb-6">
+                    <h2 class="text-3xl font-bold text-white mb-2">Letra: <span id="setup-letter" class="text-pink-400 text-4xl">X</span></h2>
+                    <p class="text-slate-400 text-sm">Escolha como deseja jogar</p>
+                </div>
+
+                <div class="flex-1 flex flex-col gap-6 overflow-hidden">
+                    <!-- Dificuldade -->
+                    <div>
+                        <h3 class="text-slate-300 font-semibold mb-3 flex items-center gap-2"><i class="fa-solid fa-gauge-high"></i> Dificuldade</h3>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button onclick="GameLogic.setDifficulty('facil')" id="diff-facil" class="diff-btn py-2 border border-emerald-500/50 bg-emerald-500/10 text-emerald-400 rounded-lg text-sm font-bold transition hover:bg-emerald-500/20 active:scale-95">Fácil</button>
+                            <button onclick="GameLogic.setDifficulty('medio')" id="diff-medio" class="diff-btn py-2 border border-amber-500/50 bg-amber-500/10 text-amber-400 rounded-lg text-sm font-bold transition hover:bg-amber-500/20 active:scale-95">Médio</button>
+                            <button onclick="GameLogic.setDifficulty('dificil')" id="diff-dificil" class="diff-btn py-2 border border-rose-500/50 bg-rose-500/10 text-rose-400 rounded-lg text-sm font-bold transition hover:bg-rose-500/20 active:scale-95">Difícil</button>
+                        </div>
+                        <p id="diff-desc" class="text-xs text-slate-400 mt-2 h-8">Selecione uma dificuldade para ver as regras.</p>
+                    </div>
+
+                    <!-- Temas -->
+                    <div class="flex-1 flex flex-col min-h-0">
+                        <h3 class="text-slate-300 font-semibold mb-3 flex items-center gap-2"><i class="fa-solid fa-list"></i> Tema (20 perguntas)</h3>
+                        <div id="theme-list" class="flex-1 overflow-y-auto custom-scroll grid grid-cols-1 gap-2 pr-2">
+                            <!-- Injetado via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="GameLogic.startGame()" id="btn-start-game" disabled class="mt-4 w-full py-4 bg-indigo-600 disabled:bg-slate-700 disabled:text-slate-500 hover:bg-indigo-500 rounded-xl text-lg font-bold shadow-lg transition transform active:scale-95">
+                    INICIAR PARTIDA
+                </button>
+            </section>
+
+            <!-- TELA 4: JOGO (Gameplay) -->
+            <section id="screen-game" class="screen flex-col h-full p-6 relative">
+                
+                <!-- Info Topo -->
+                <div class="flex justify-between items-end border-b border-slate-700 pb-4 mb-6">
+                    <div>
+                        <span id="ui-theme-name" class="text-xs text-indigo-400 font-bold uppercase tracking-wider block mb-1">TEMA</span>
+                        <div class="text-sm text-slate-300">Pergunta <span id="ui-question-num" class="font-bold text-white">1</span>/20</div>
+                    </div>
+                    <div id="timer-container" class="text-right hidden">
+                        <i class="fa-regular fa-clock text-slate-400 mr-1"></i>
+                        <span id="ui-timer" class="text-3xl font-extrabold text-white">20</span><span class="text-sm text-slate-400">s</span>
+                    </div>
+                </div>
+
+                <!-- Pergunta Atual -->
+                <div class="flex-1 flex flex-col justify-center items-center text-center">
+                    <div id="ui-multiplier" class="text-xs font-bold text-pink-500 bg-pink-500/10 px-3 py-1 rounded-full mb-4 hidden">🔥 Combo x2</div>
+                    <h2 id="ui-question-text" class="text-2xl md:text-3xl font-bold text-white mb-8 leading-tight">
+                        Carregando pergunta...
+                    </h2>
+
+                    <!-- Input Area -->
+                    <div class="w-full relative">
+                        <input type="text" id="game-input" autocomplete="off" placeholder="Sua resposta aqui..." 
+                            class="w-full bg-slate-900 border-2 border-slate-600 text-white text-lg rounded-xl px-5 py-4 focus:outline-none focus:border-indigo-500 transition shadow-inner">
+                        <button onclick="GameLogic.submitAnswer()" class="absolute right-2 top-2 bottom-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg px-6 font-bold transition">
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-4">Todas as palavras devem começar com a letra <strong id="ui-hint-letter" class="text-indigo-400">?</strong></p>
+                </div>
+                
+                <button onclick="GameLogic.skipQuestion()" class="w-full py-3 mt-4 text-slate-400 hover:text-white hover:bg-slate-700/50 rounded-lg text-sm font-semibold transition">
+                    Pular Pergunta (Perde pontos)
+                </button>
+            </section>
+
+            <!-- TELA 5: RESULTADO FINAl -->
+            <section id="screen-result" class="screen flex-col items-center justify-center h-full p-6 text-center">
+                <i class="fa-solid fa-trophy text-6xl text-amber-400 mb-6 drop-shadow-[0_0_15px_rgba(251,191,36,0.5)]"></i>
+                <h2 class="text-4xl font-extrabold text-white mb-2">Fim de Jogo!</h2>
+                <p class="text-slate-400 mb-8">Aqui está o seu desempenho:</p>
+                
+                <div class="bg-slate-900/80 p-6 rounded-2xl w-full border border-slate-700 mb-8">
+                    <div class="text-xs text-slate-500 uppercase mb-1">Pontuação Final</div>
+                    <div id="result-score" class="text-5xl font-black text-emerald-400 mb-4">0</div>
+                    
+                    <div class="grid grid-cols-2 gap-4 mt-6 text-left border-t border-slate-700 pt-4">
+                        <div>
+                            <div class="text-xs text-slate-400">Acertos</div>
+                            <div id="result-correct" class="text-lg font-bold text-white">0/20</div>
+                        </div>
+                        <div>
+                            <div class="text-xs text-slate-400">Maior Combo</div>
+                            <div id="result-streak" class="text-lg font-bold text-pink-400">0x</div>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="GameLogic.resetGame()" class="w-full py-4 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-xl text-lg font-bold shadow-lg transform transition active:scale-95">
+                    JOGAR NOVAMENTE
+                </button>
+            </section>
+
+        </main>
+
+        <!-- TOAST NOTIFICATIONS -->
+        <div id="toast-container" class="absolute top-20 left-0 right-0 px-4 pointer-events-none flex flex-col items-center gap-2 z-50">
+            <!-- Toasts injetados via JS -->
+        </div>
+
+        <!-- MODAL: ENVIAR IDEIAS -->
+        <div id="modal-ideas" class="absolute inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex-col items-center justify-center p-4 opacity-0 transition-opacity duration-300">
+            <div class="bg-slate-800 border border-slate-600 rounded-2xl p-6 w-full max-w-sm relative shadow-2xl transform scale-95 transition-transform duration-300" id="modal-ideas-content">
+                <button onclick="UI.toggleIdeasModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-times text-xl"></i>
+                </button>
+                <div class="w-12 h-12 bg-indigo-500/20 rounded-full flex items-center justify-center text-indigo-400 text-2xl mb-4">
+                    <i class="fa-solid fa-lightbulb"></i>
+                </div>
+                <h3 class="text-xl font-bold text-white mb-2">Gostou do jogo?</h3>
+                <p class="text-slate-300 text-sm mb-6 leading-relaxed">
+                    Quer sugerir novos temas, modos de jogo ou relatar algum bug? Nós adoraríamos ouvir você!
+                </p>
+                <div class="bg-slate-900 p-3 rounded-lg border border-slate-700 mb-6 flex items-center justify-between">
+                    <span class="text-xs text-emerald-400 font-mono select-all" id="email-text">contato.nubleocreative@gmail.com</span>
+                    <button onclick="UI.copyEmail()" class="text-slate-400 hover:text-white" title="Copiar E-mail">
+                        <i class="fa-regular fa-copy"></i>
+                    </button>
+                </div>
+                <a href="mailto:contato.nubleocreative@gmail.com" class="block w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-center rounded-xl font-bold transition">
+                    Enviar E-mail Agora
+                </a>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- CÓDIGO JAVASCRIPT -->
+    <script>
+        /**
+         * ==========================================
+         * 1. BANCO DE DADOS (TEMAS E PERGUNTAS)
+         * ==========================================
+         * Array com 10 temas, cada um contendo exatamente 20 perguntas.
+         */
+        const THEMES_DB = [
+            {
+                id: 'escola', name: 'Escola Caótica', icon: 'fa-school',
+                questions: [
+                    "Um objeto jogado na lousa quando o professor vira", "Desculpa esfarrapada para chegar atrasado", 
+                    "Apelido de um professor bravo", "Comida suspeita vendida na cantina", "Lugar perfeito para se esconder na escola",
+                    "Algo escrito na porta do banheiro", "Motivo para ser expulso da sala", "Item esquecido em casa no dia de prova",
+                    "Assunto fofocado no recreio", "Material escolar inútil que todo mundo compra",
+                    "Algo que o cachorro 'comeu'", "O que o aluno do fundão está fazendo", "Mentira contada para os pais sobre a nota",
+                    "Algo que tem cheiro ruim na escola", "Profissão que o professor diz que você vai ter se não estudar",
+                    "O que acontece na excursão escolar", "Frase clássica de professor", "Algo que confiscaram de você",
+                    "O que você faz quando a luz acaba na escola", "Reação ao ouvir o sinal do recreio"
+                ]
+            },
+            {
+                id: 'reino', name: 'Reino Rebelde', icon: 'fa-chess-rook',
+                questions: [
+                    "Arma improvisada por um camponês", "Nome de um rei/rainha tirano", "Animal de montaria exótico",
+                    "Tipo de feitiço estritamente proibido", "Item valioso roubado do castelo",
+                    "Lugar secreto no calabouço", "Motivo de uma rebelião", "Profissão mais perigosa do reino",
+                    "Comida servida no banquete real", "Mentira contada pelo bobo da corte",
+                    "Criatura que guarda a ponte", "O que o dragão faz no tempo livre", "Punição medieval inusitada",
+                    "Nome de uma guilda secreta", "O que tem no poço da vila",
+                    "Grito de guerra dos rebeldes", "Título nobre inventado", "Tesouro que na verdade é inútil",
+                    "Defeito da armadura barata", "Rumor sobre a princesa/príncipe"
+                ]
+            },
+            {
+                id: 'espaco', name: 'Missão Espacial', icon: 'fa-rocket',
+                questions: [
+                    "Peça da nave que sempre quebra", "Nome de uma espécie alienígena hostil", "Comida desidratada nojenta",
+                    "Planeta recém-descoberto", "Ferramenta improvisada de conserto",
+                    "Última mensagem enviada para a Terra", "Sintoma da 'febre espacial'", "O que o robô de bordo não sabe fazer",
+                    "Conteúdo do compartimento secreto", "Motivo para ejetar o co-piloto",
+                    "Como os aliens se cumprimentam", "O que tem no lado escuro da lua", "Arma laser que falhou",
+                    "Desculpa para ter batido a nave", "Nome do pet alienígena",
+                    "O que você vê pelo telescópio", "Música tocando na rádio intergaláctica", "Lixo espacial flutuante",
+                    "Palavrão em idioma alienígena", "Sensação ao perder a gravidade"
+                ]
+            },
+            {
+                id: 'vilao', name: 'Vilão Supremo', icon: 'fa-mask',
+                questions: [
+                    "Parte principal do plano maligno", "Localização do esconderijo secreto", "Nome de um capanga inútil",
+                    "Fraqueza secreta e embaraçosa", "Frase de efeito antes de fugir",
+                    "Animal de estimação do vilão", "Trauma de infância que o fez virar vilão", "Armadilha que nunca funciona",
+                    "O que ele faz na folga", "Nome da arma de destruição em massa",
+                    "Uniforme alternativo do vilão", "Desculpa por ter sido derrotado", "O que ele guarda no cofre",
+                    "Mania esquisita do vilão", "Como ele recruta capangas",
+                    "O que ele odeia no herói", "Alimento de sua dieta maligna", "Senha do computador da base",
+       
